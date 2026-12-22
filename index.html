@@ -65,7 +65,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      margin-right: 15px;
+      margin-right: 12px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -77,38 +77,61 @@
       cursor: pointer;
     }
 
-    button {
+    button, .teams-button {
+      display: block;
       width: 100%;
-      margin-top: 20px;
-      padding: 15px;
-      background: #128c7e;
-      color: white;
+      padding: 14px;
+      margin-top: 12px;
       border: none;
       border-radius: 8px;
+      background: #693c80;
+      color: white;
       font-size: 16px;
-      font-weight: bold;
+      font-weight: 600;
       cursor: pointer;
-    }
-
-    button:hover {
-      background: #075e54;
-    }
-
-    #status {
+      text-decoration: none;
       text-align: center;
-      margin-top: 15px;
     }
 
-    #whatsappLink {
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .teams-button {
+      background: #6264a7;
+    }
+
+    .copy-button {
+      background: #333;
+    }
+
+    #result {
       display: none;
-      text-align: center;
-      color: #128c7e;
-      font-weight: bold;
+      margin-top: 20px;
+      padding: 16px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 220px;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      resize: vertical;
     }
 
     @media (max-width: 600px) {
       body {
         padding: 12px;
+      }
+
+      h1 {
+        font-size: 23px;
       }
 
       th, td {
@@ -118,10 +141,6 @@
 
       label {
         margin: 4px;
-      }
-
-      h1 {
-        font-size: 23px;
       }
     }
   </style>
@@ -150,19 +169,40 @@
         </table>
       </div>
 
-      <button type="submit">
-        Submit via WhatsApp
+      <button type="submit" id="submitButton" disabled>
+        Submit & Share
       </button>
 
-      <p id="status"></p>
+    </form>
 
-      <a id="whatsappLink"
-         target="_blank"
-         rel="noopener noreferrer">
-         Open WhatsApp
+    <div id="result">
+
+      <h3>Domain Review Summary</h3>
+
+      <textarea id="reviewText" readonly></textarea>
+
+      <button
+        type="button"
+        class="copy-button"
+        id="copyButton">
+        Copy Review
+      </button>
+
+      <a
+        class="teams-button"
+        href="https://teams.microsoft.com/"
+        target="_blank"
+        rel="noopener noreferrer">
+        Open Microsoft Teams
       </a>
 
-    </form>
+      <p id="status" role="status"></p>
+
+    </div>
+
+    <noscript>
+      Please enable JavaScript to use this form.
+    </noscript>
 
   </div>
 
@@ -198,90 +238,137 @@
       "yeprealtor.com"
     ];
 
+    const form = document.getElementById("domainForm");
     const domainList = document.getElementById("domainList");
+    const reviewText = document.getElementById("reviewText");
+    const result = document.getElementById("result");
+    const status = document.getElementById("status");
 
-    domains.forEach((domain, index) => {
-      domainList.innerHTML += `
-        <tr>
-          <td>${domain}</td>
+    domainList.innerHTML = domains.map((domain, index) => `
+      <tr>
+        <td>${domain}</td>
 
-          <td>
-            <label>
-              <input type="radio"
-                     name="decision_${index}"
-                     value="Sell"
-                     required>
-              Sell
-            </label>
+        <td>
+          <label>
+            <input type="radio"
+                   name="decision_${index}"
+                   value="Sell"
+                   required>
+            Sell
+          </label>
 
-            <label>
-              <input type="radio"
-                     name="decision_${index}"
-                     value="Keep"
-                     required>
-              Keep
-            </label>
-          </td>
+          <label>
+            <input type="radio"
+                   name="decision_${index}"
+                   value="Keep"
+                   required>
+            Keep
+          </label>
+        </td>
 
-          <td>
-            <label>
-              <input type="radio"
-                     name="landing_${index}"
-                     value="Yes"
-                     required>
-              Yes
-            </label>
+        <td>
+          <label>
+            <input type="radio"
+                   name="landing_${index}"
+                   value="Yes"
+                   required>
+            Yes
+          </label>
 
-            <label>
-              <input type="radio"
-                     name="landing_${index}"
-                     value="No"
-                     required>
-              No
-            </label>
-          </td>
-        </tr>
-      `;
+          <label>
+            <input type="radio"
+                   name="landing_${index}"
+                   value="No"
+                   required>
+            No
+          </label>
+        </td>
+      </tr>
+    `).join("");
+
+    document.getElementById("submitButton").disabled = false;
+
+    form.addEventListener("change", () => {
+      result.style.display = "none";
+      status.textContent = "";
     });
 
-    document.getElementById("domainForm")
-      .addEventListener("submit", function(event) {
+    form.addEventListener("submit", async function(event) {
 
-        event.preventDefault();
+      event.preventDefault();
 
-        const formData = new FormData(this);
+      const formData = new FormData(form);
 
-        let message = "*INSYTIX - DOMAIN REVIEW*\n\n";
+      let message = "INSYTIX - DOMAIN REVIEW\n\n";
 
-        domains.forEach((domain, index) => {
-          const decision = formData.get(`decision_${index}`);
-          const landing = formData.get(`landing_${index}`);
+      domains.forEach((domain, index) => {
 
-          message +=
-            `*${domain}*\n` +
-            `Decision: ${decision}\n` +
-            `Landing Page: ${landing}\n\n`;
-        });
+        const decision = formData.get(`decision_${index}`);
+        const landing = formData.get(`landing_${index}`);
 
-        const phoneNumber = "917339149047";
+        message +=
+          `${domain}\n` +
+          `Decision: ${decision}\n` +
+          `Landing Page: ${landing}\n\n`;
 
-        const whatsappURL =
-          `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
-
-        const link = document.getElementById("whatsappLink");
-
-        link.href = whatsappURL;
-        link.style.display = "block";
-
-        document.getElementById("status").textContent =
-          "Review prepared successfully. Press Send in WhatsApp.";
-
-        window.open(
-          whatsappURL,
-          "_blank",
-          "noopener,noreferrer"
-        );
       });
+
+      reviewText.value = message;
+
+      result.style.display = "block";
+
+      status.textContent =
+        "Review ready. Share or copy and send to anyone in Teams.";
+
+      if (typeof navigator.share === "function") {
+
+        try {
+
+          await navigator.share({
+            title: "Insytix - Domain Review",
+            text: message
+          });
+
+        } catch (error) {
+
+          if (error.name !== "AbortError") {
+            status.textContent =
+              "Use Copy Review and open Microsoft Teams.";
+          }
+
+        }
+
+      } else {
+
+        status.textContent =
+          "Copy the review, open Teams, select anyone and paste the message.";
+
+      }
+
+    });
+
+    document.getElementById("copyButton")
+      .addEventListener("click", async function() {
+
+        try {
+
+          await navigator.clipboard.writeText(reviewText.value);
+
+          status.textContent =
+            "Review copied! Open Teams and paste it into any chat or group.";
+
+        } catch (error) {
+
+          reviewText.focus();
+          reviewText.select();
+
+          status.textContent =
+            "Select and copy the review manually.";
+
+        }
+
+      });
+
   </script>
 
 </body>
